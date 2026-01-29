@@ -65,9 +65,9 @@ def upload_document(
     # Background ingestion
     background_tasks.add_task( # does wait for it to get over, it runs in background and return statement is executed
         ingest_document,
-        file_path,
+        file_path,             #? path of the file saved on disk why to pass loc
         vector_store,
-        document_id
+        document_id            #? unique id of the document
     )
 
     return {

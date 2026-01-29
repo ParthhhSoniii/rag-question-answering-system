@@ -1,160 +1,161 @@
-RAG-Based Question Answering System
+# RAG-Based Question Answering System
 
-Objective
----------
-To build an API-based Retrieval-Augmented Generation (RAG) system that allows users to upload documents and ask questions grounded strictly in the uploaded content.
+## 📌 Project Overview
+This project implements a **Retrieval-Augmented Generation (RAG)** system that allows users to upload documents and ask questions based strictly on the uploaded content.
 
-This project evaluates applied AI skills including embeddings, vector search, background jobs, API design, and system explanation.
+The system is built to demonstrate **applied AI system design**, combining embeddings, vector similarity search, background processing, and LLM-based answer generation through a clean API.
 
---------------------------------------------------
+---
 
-System Overview
----------------
-The system follows a standard RAG pipeline:
+## 🎯 Objective
+To build an end-to-end RAG pipeline that:
+- Accepts documents (PDF, TXT)
+- Chunks and embeds document text
+- Stores embeddings in a vector store
+- Retrieves relevant chunks for a user query
+- Generates answers using an LLM
+- Exposes everything via a FastAPI API
 
-1. Documents are uploaded and processed asynchronously
-2. Text is split into chunks
+---
+
+## 🧠 System Architecture
+
+**High-level flow:**
+
+1. User uploads a document
+2. Text is extracted and chunked
 3. Each chunk is converted into a vector embedding
-4. Embeddings are stored in a vector database (FAISS)
-5. User queries retrieve relevant chunks via similarity search
-6. A language model generates answers using the retrieved context
+4. Embeddings are stored in a FAISS vector index
+5. User asks a question
+6. Relevant chunks are retrieved using vector similarity search
+7. A local LLM generates an answer using retrieved context
 
-The entire pipeline is exposed through a FastAPI-based REST API.
+---
 
---------------------------------------------------
+## 🔧 Key Design Decisions
 
-Architecture
-------------
-Client
- └──> FastAPI
-        ├── /upload  → Background ingestion
-        │              └── Text extraction → Chunking → Embeddings → FAISS
-        └── /ask     → Query embedding → Vector search → LLM answer
-
---------------------------------------------------
-
-Tech Stack
-----------
-- FastAPI – API framework
-- FAISS – Local vector similarity search
-- Hugging Face Inference API
-  - Embeddings: sentence-transformers/all-MiniLM-L6-v2
-  - LLM: google/flan-t5-small
-- Pydantic – Request validation
-- Uvicorn – ASGI server
-- Python – Core language
-
---------------------------------------------------
-
-Core Functionalities
--------------------
-
-Document Upload
-- Supports PDF and TXT formats
-- Documents are processed using background tasks
-- Text is chunked and embedded
-- Embeddings and metadata are stored in FAISS
-
-Question Answering
-- User question is embedded
-- Top-k relevant chunks are retrieved using vector similarity
-- Retrieved chunks are passed as context to an LLM
-- Final answer is generated based on document context
-
---------------------------------------------------
-
-Chunking Strategy
------------------
-Chunk size: approximately 300 words
-
-Reasoning:
-- Large enough to preserve semantic context
-- Small enough to avoid embedding noise
-- Works well with sentence-level embedding models
+### Chunking Strategy
+- **Chunk size:** ~300 words
+- Preserves semantic context
+- Avoids overly large embeddings
 - Balances retrieval accuracy and performance
 
---------------------------------------------------
+### Embeddings
+- **Model:** `sentence-transformers/all-MiniLM-L6-v2`
+- **Type:** Local, CPU-only
+- **Embedding size:** 384 dimensions
+- Chosen for speed, stability, and reproducibility
 
-Retrieval Quality
------------------
-Retrieval quality is assessed based on:
-- Relevance of retrieved chunks to the query
-- Correct semantic matching via vector similarity
+### Vector Store
+- **FAISS (IndexFlatL2)**
+- In-memory vector storage
+- Fast similarity search for small–medium document collections
 
-Observed Retrieval Failure Case:
-When a user asks a question that is not present in the uploaded document, the system retrieves loosely related chunks and the LLM generates a vague response. This behavior is expected and highlights the limitation of retrieval-based systems when information is missing.
+### LLM
+- **Model:** `google/flan-t5-small` (local, CPU)
+- Lightweight and fast
+- Used to prioritize **retrieval correctness** over fluent generation
+- Output is post-processed to reduce verbosity
 
---------------------------------------------------
+---
 
-Metrics Tracked
----------------
-Query Latency (milliseconds)
+## 📊 Metrics Awareness
 
-Latency is measured from query receipt to answer generation. This metric helps evaluate system responsiveness and end-to-end performance.
+### Tracked Metric
+- **Query Latency (ms)**  
+  Measured from receiving a question to generating an answer.
 
---------------------------------------------------
+### Observed Retrieval Failure Case
+When a user asks a question not present in the uploaded document, the system retrieves semantically similar chunks, leading to vague or incomplete answers.  
+This highlights a known limitation of retrieval-based systems when source data lacks relevant information.
 
-API Endpoints
--------------
+---
 
-Health Check
+## 🚀 API Endpoints
+
+### Health Check
+
 GET /health
 
-Upload Document
-POST /upload
-- Accepts multipart file upload (PDF or TXT)
-- Triggers background ingestion
 
-Ask Question
+---
+
+### Upload Document
+
+
+POST /upload
+- Accepts PDF or TXT files
+- Triggers background ingestion (non-blocking)
+
+---
+
+### Ask Question
+
 POST /ask
 
-Request Body Example:
+
+**Request Body Example:**
+```json
 {
-  "question": "Your question here",
-  "top_k": 3
+  "question": "What sensors are used in the prototype?",
+  "top_k": 1
 }
 
---------------------------------------------------
+Response:
 
-Setup Instructions
-------------------
+{
+  "answer": "...",
+  "retrieved_chunks": ["..."],
+  "latency_ms": 540.2
+}
 
-1. Clone the Repository
-git clone <repository-url>
-cd <repository-name>
+⚙️ Tech Stack
 
-2. Create Virtual Environment
+    FastAPI – API framework
+
+    FAISS – Vector similarity search
+
+    Sentence-Transformers – Local embeddings
+
+    Transformers (FLAN-T5) – Local LLM
+
+    Pydantic – Request validation
+
+    Uvicorn – ASGI server
+
+🛠️ Setup Instructions
+
+# Create virtual environment
 python3 -m venv venv
 source venv/bin/activate
 
-3. Install Dependencies
+# Install dependencies
 pip install -r requirements.txt
 
-4. Environment Variables
-Create a .env file with:
-HF_API_KEY=your_huggingface_api_key
-
-5. Run the Server
+# Run the server
 uvicorn main:app --reload
 
-Open Swagger UI:
+Swagger UI:
+
 http://127.0.0.1:8000/docs
 
---------------------------------------------------
+✅ Project Status
 
-Notes
------
-- .env is excluded using .gitignore
-- FAISS is used as a local vector store
-- A lightweight LLM is used to emphasize retrieval quality over generation fluency
-- The system design allows easy replacement of models or vector stores
+✔ Document ingestion working
+✔ Embeddings generated correctly
+✔ FAISS retrieval verified
+✔ LLM answer generation functional
+✔ End-to-end RAG pipeline tested
+📌 Notes
 
---------------------------------------------------
+    .env is excluded via .gitignore
 
-Future Improvements
--------------------
-- Persistent FAISS index
-- Improved prompt engineering
-- Chunk overlap strategies
-- Cloud deployment
-- Authentication and advanced rate limiting
+    FAISS index is in-memory
+
+    The system emphasizes clarity, correctness, and explainability
+
+    External APIs were avoided to ensure reliability
+
+🏁 Final Summary
+
+This project demonstrates a complete, production-style RAG system using local embeddings and FAISS-based retrieval, exposed via a clean FastAPI interface with attention to chunking strategy, retrieval quality, latency tracking, and system design clarity.

@@ -5,6 +5,7 @@ from typing import List
 from PyPDF2 import PdfReader
 
 from vector_store import VectorStore
+from embeddings import generate_embedding
 
 
 # -------------------------
@@ -57,23 +58,12 @@ def generate_embeddings(chunks: List[str]) -> List[List[float]]:
     print("[DEBUG] Generating embeddings")
 
     embeddings = []
-
     for chunk in chunks:
-        # Replace this with your actual embedding API call
-        embedding = fake_embedding_api(chunk) # -> List[float]
+        embedding = generate_embedding(chunk)
         embeddings.append(embedding)
 
     print("[DEBUG] Embeddings generated")
     return embeddings
-
-
-def fake_embedding_api(text: str) -> List[float]:
-    """
-    TEMPORARY placeholder.
-    Replace with real embedding API later.
-    """
-    return [0.0] * 768  # example embedding size
-
 
 # -------------------------
 # Main Ingestion Function
